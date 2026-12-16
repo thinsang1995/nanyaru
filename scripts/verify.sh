@@ -18,12 +18,13 @@ step() { local name=$1; shift; echo; echo "==> $name: $(redact "$@")"; "$@" || {
 # CI always verifies everything: the release check and the canary must not depend on how the runner checked the code out.
 verify_scope() {
   if [ "${VERIFY_SCOPE:-auto}" = all ] || [ -n "${GITHUB_ACTIONS:-}" ]; then echo all; return; fi
-  local base mb files f p hit=""
+  local base mb files f p hit="" seen=""
   base=origin/develop; git rev-parse -q --verify "$base" >/dev/null 2>&1 || base=origin/main
   mb=$(git merge-base "$base" HEAD 2>/dev/null) || { echo all; return; }
   files=$( { git diff --name-only --no-renames "$mb" HEAD; git status --porcelain --untracked-files=all | cut -c4- | awk '{ n = split($0, a, " -> "); for (i = 1; i <= n; i++) print a[i] }'; } 2>/dev/null | sort -u )
   [ -n "$files" ] || { echo all; return; }
   while IFS= read -r f; do
+    seen=1
     for p in "$@"; do
       case "$f" in "$p"/*) case " $hit " in *" $p "*) ;; *) hit="$hit $p" ;; esac; continue 2 ;; esac
     done
@@ -36,6 +37,8 @@ verify_scope() {
   done <<EOF
 $files
 EOF
+  # bash 3.2 feeds the loop from a temp file: where none can be written the loop does not run, and no file was looked at
+  [ -n "$seen" ] || { echo all; return; }
   hit=${hit# }; echo "${hit:-none}"
 }
 want() { [ "$SCOPE" = all ] && return 0; case " $SCOPE " in *" $1 "*) return 0 ;; esac; return 1; }

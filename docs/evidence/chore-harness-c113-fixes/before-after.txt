@@ -1,0 +1,4 @@
+--- 1. verify_scope on a branch that changes src/c113-probe.ts (throwaway clone):
+normal:                                develop: all   this branch: all
+no temp file can be written (limit 0): develop: none   this branch: all
+scope block sha256: develop 51b93125fcf0f438, this branch 934b32f85da4f788
